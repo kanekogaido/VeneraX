@@ -2007,16 +2007,17 @@ class ComicPreTranslationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final translating = 'Translating'.tl;
-    var label = running ? translating : 'Pre-translate'.tl;
-    if (running && progress != null) {
-      final percent = (progress! * 100).clamp(0, 100).toStringAsFixed(0);
-      label = '$translating $percent%';
-    }
+    final percent = progress == null
+        ? null
+        : (progress! * 100).clamp(0, 100).toStringAsFixed(0);
     return _ActionButton(
       icon: const Icon(Icons.translate_rounded),
       isActive: running,
-      text: label,
-      widthSample: '$translating 100%',
+      text: 'Pre-translate'.tl,
+      progress: (
+        label: percent == null ? translating : '$translating $percent%',
+        sample: '$translating 100%',
+      ),
       onPressed: onPressed,
       onLongPressed: onLongPressed,
     );
@@ -2032,10 +2033,8 @@ class _ActionButton extends StatelessWidget {
     this.activeIcon,
     this.isActive,
     this.isLoading,
-    this.widthSample,
+    this.progress,
   });
-
-  final String? widthSample;
 
   final Widget icon;
 
@@ -2044,6 +2043,7 @@ class _ActionButton extends StatelessWidget {
   final bool? isActive;
 
   final String text;
+  final ({String label, String sample})? progress;
 
   final void Function() onPressed;
 
@@ -2054,19 +2054,58 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = isActive ?? false;
+    final foreground = active
+        ? context.colorScheme.primary
+        : context.colorScheme.onSurfaceVariant;
     final labelStyle = TextStyle(
       color: active
           ? context.colorScheme.onPrimaryContainer
           : context.colorScheme.onSurfaceVariant,
       fontWeight: FontWeight.w600,
-      fontFeatures: widthSample == null
-          ? null
-          : const [FontFeature.tabularFigures()],
     );
+    final status = progress;
     final label = Text(text, style: labelStyle);
-    final foreground = active
-        ? context.colorScheme.primary
-        : context.colorScheme.onSurfaceVariant;
+    Widget content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isLoading ?? false)
+            SizedBox(
+              width: 19,
+              height: 19,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.8,
+                color: foreground,
+              ),
+            )
+          else
+            active ? (activeIcon ?? icon) : icon,
+          const SizedBox(width: 8),
+          if (status == null) label else Flexible(child: label),
+        ],
+      ),
+    );
+    if (status != null) {
+      // Use the icon's space for progress. Measure both states up front
+      // so digit changes never push the button onto a different Wrap run.
+      final style = labelStyle.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+      Widget progressText(String value) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Text(value, style: style),
+      );
+      content = IndexedStack(
+        index: active ? 1 : 0,
+        alignment: Alignment.center,
+        children: [
+          content,
+          progressText(status.label),
+          progressText(status.sample),
+        ],
+      );
+    }
     return Material(
       color: active
           ? context.colorScheme.primaryContainer
@@ -2084,40 +2123,7 @@ class _ActionButton extends StatelessWidget {
           data: IconThemeData(size: 19, color: foreground),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isLoading ?? false)
-                    SizedBox(
-                      width: 19,
-                      height: 19,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.8,
-                        color: foreground,
-                      ),
-                    )
-                  else
-                    active ? (activeIcon ?? icon) : icon,
-                  const SizedBox(width: 8),
-                  if (widthSample == null)
-                    label
-                  else
-                    // Measure both labels with the current locale and text
-                    // scale. Only the live label is painted and announced.
-                    Flexible(
-                      child: IndexedStack(
-                        alignment: Alignment.center,
-                        children: [
-                          label,
-                          Text(widthSample!, style: labelStyle),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            child: content,
           ),
         ),
       ),

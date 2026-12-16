@@ -18,28 +18,33 @@ class _LayoutProbe extends StatefulWidget {
 
 class _LayoutProbeState extends State<_LayoutProbe> {
   final measure = GlobalKey();
-  final markers = List.generate(4, (_) => GlobalKey());
-  final values = [9, 10, 99, 100];
+  final markers = List.generate(8, (_) => GlobalKey());
+  final values = [-1, 9, 10, 99, 100];
   double? width;
   int step = 0;
 
   List<Widget> buttons(bool fixed, int pct) => [
-    _OriginalActionButton(
-      icon: const Icon(Icons.bookmark_border_rounded),
-      text: 'Favorite'.tl,
-      onPressed: () {},
-    ),
-    _OriginalActionButton(
-      icon: const Icon(Icons.schedule_rounded),
-      text: 'Read Later'.tl,
-      onPressed: () {},
-    ),
+    for (var i = 0; i < 2; i++)
+      SizedBox(
+        key: width == null ? null : markers[(fixed ? 6 : 4) + i],
+        child: fixed
+            ? _ActionButton(
+                icon: Icon(i == 0 ? Icons.bookmark_border_rounded : Icons.schedule_rounded),
+                text: (i == 0 ? 'Favorite' : 'Read Later').tl,
+                onPressed: () {},
+              )
+            : _OriginalActionButton(
+                icon: Icon(i == 0 ? Icons.bookmark_border_rounded : Icons.schedule_rounded),
+                text: (i == 0 ? 'Favorite' : 'Read Later').tl,
+                onPressed: () {},
+              ),
+      ),
     if (fixed)
       SizedBox(
         key: markers[2],
         child: ComicPreTranslationButton(
-          running: true,
-          progress: pct / 100,
+          running: pct >= 0,
+          progress: pct < 0 ? null : pct / 100,
           onPressed: () {},
           onLongPressed: () {},
         ),
@@ -49,8 +54,8 @@ class _LayoutProbeState extends State<_LayoutProbe> {
         key: width == null ? null : markers[0],
         child: _OriginalActionButton(
           icon: const Icon(Icons.translate_rounded),
-          isActive: true,
-          text: '${'Translating'.tl} $pct%',
+          isActive: pct >= 0,
+          text: pct < 0 ? 'Pre-translate'.tl : '${'Translating'.tl} $pct%',
           onPressed: () {},
         ),
       ),
@@ -112,7 +117,7 @@ class _LayoutProbeState extends State<_LayoutProbe> {
         final origin = box.localToGlobal(Offset.zero);
         return [origin.dx, origin.dy, box.size.width, box.size.height];
       }).toList();
-      if (points.every((p) => p[2] > 80 && p[3] > 10)) {
+      if (points.every((p) => p[2] > 50 && p[3] > 10)) {
         print('PROBE417 ${values[step]} $width $points');
       }
     });
@@ -123,7 +128,7 @@ class _LayoutProbeState extends State<_LayoutProbe> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('VeneraX   /   #417     ·     ${values[step]}%',
+          Text(values[step] < 0 ? 'VeneraX   /   #417     ·     待机' : 'VeneraX   /   #417     ·     ${values[step]}%',
               style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 26),
           SizedBox(height: 215, child: Column(

@@ -89,6 +89,57 @@ void main() {
     }
   }
 
+  testWidgets('translation fits beside the two unchanged actions', (
+    tester,
+  ) async {
+    final original = appdata.settings['language'];
+    addTearDown(() {
+      appdata.settings['language'] = original;
+    });
+    appdata.settings['language'] = 'zh-CN';
+    const favorite = Key('favorite');
+    const later = Key('later');
+    for (final percent in [-1, 0, 9, 10, 99, 100]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 332,
+              child: Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  const SizedBox(key: favorite, width: 80, height: 44),
+                  const SizedBox(key: later, width: 100, height: 44),
+                  ComicPreTranslationButton(
+                    running: percent >= 0,
+                    progress: percent < 0 ? null : percent / 100,
+                    onPressed: () {},
+                    onLongPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getRect(find.byKey(favorite)),
+        const Rect.fromLTWH(0, 0, 80, 44),
+      );
+      expect(
+        tester.getRect(find.byKey(later)),
+        const Rect.fromLTWH(88, 0, 100, 44),
+      );
+      expect(tester.getTopLeft(button), const Offset(196, 0));
+      expect(tester.getTopRight(button).dx, lessThanOrEqualTo(332));
+      expect(
+        find.byIcon(Icons.translate_rounded),
+        percent < 0 ? findsOneWidget : findsNothing,
+      );
+    }
+  });
+
   testWidgets('only the live label is announced and gestures still work', (
     tester,
   ) async {

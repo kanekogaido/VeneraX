@@ -2,6 +2,10 @@
 set -euo pipefail
 adb shell wm size 1080x2160
 adb shell wm density 400
+adb shell wm size
+adb shell wm density
+adb shell settings put system font_scale 1.0
+sleep 2
 adb install probe.apk
 adb logcat -c
 adb shell am start -W -n io.github.kyosee.venera.test417/io.github.kyosee.venera.MainActivity
@@ -26,6 +30,7 @@ import json
 rows = {}
 for line in open('measurements.txt'):
     tag, percent, width, boxes = line.split(maxsplit=3)
+    assert 200 < float(width) < 432, 'invalid row measurement'
     rows[int(percent)] = json.loads(boxes)
 assert list(rows) == [9, 10, 99, 100], rows
 assert rows[10][0][1] > rows[9][0][1], 'baseline button did not wrap'

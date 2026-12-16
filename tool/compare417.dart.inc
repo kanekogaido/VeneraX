@@ -23,14 +23,6 @@ class _LayoutProbeState extends State<_LayoutProbe> {
   double? width;
   int step = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      setState(() => width = measure.currentContext!.size!.width + 0.5);
-    });
-  }
-
   List<Widget> buttons(bool fixed, int pct) => [
     _OriginalActionButton(
       icon: const Icon(Icons.bookmark_border_rounded),
@@ -91,7 +83,21 @@ class _LayoutProbeState extends State<_LayoutProbe> {
 
   @override
   Widget build(BuildContext context) {
+    final viewport = MediaQuery.sizeOf(context);
+    if (viewport.width < 390 || viewport.height < 660) {
+      return const SizedBox.shrink();
+    }
     if (width == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || width != null) return;
+        final measured = measure.currentContext?.size?.width ?? 0;
+        if (measured > 200 && measured < viewport.width) {
+          setState(() => width = measured + 0.5);
+        } else {
+          print('Measurement not ready: $measured / $viewport');
+          setState(() {});
+        }
+      });
       final row = buttons(false, 9);
       return Center(child: Row(
         key: measure,
@@ -100,12 +106,15 @@ class _LayoutProbeState extends State<_LayoutProbe> {
       ));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || markers.any((key) => key.currentContext == null)) return;
       final points = markers.map((key) {
         final box = key.currentContext!.findRenderObject()! as RenderBox;
         final origin = box.localToGlobal(Offset.zero);
         return [origin.dx, origin.dy, box.size.width, box.size.height];
       }).toList();
-      print('PROBE417 ${values[step]} $width $points');
+      if (points.every((p) => p[2] > 80 && p[3] > 10)) {
+        print('PROBE417 ${values[step]} $width $points');
+      }
     });
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

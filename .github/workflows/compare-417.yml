@@ -56,6 +56,13 @@ jobs:
           cat tool/compare417.dart.inc >> "$source"
           flutter build apk --release --no-pub --target="$source"
           cp build/app/outputs/apk/release/VeneraX-*-x86_64.apk probe.apk
+      - name: Keep the diagnostic APK available for emulator retries
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-only-probe
+          path: probe.apk
+          retention-days: 1
+          compression-level: 0
       - name: Enable hardware acceleration on the disposable runner
         run: |
           sudo chgrp "$(id -gn)" /dev/kvm

@@ -1,0 +1,80 @@
+name: Android 417 layout comparison
+on:
+  push:
+    branches: [test/layout-417]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.repository == 'kanekogaido/VeneraX'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      APP_ID: io.github.kyosee.venera.test417
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/onnx-prebuilt
+        with:
+          platform: android
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.3'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android dependencies
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          rustup show
+          if [ ! -d "$ANDROID_HOME/ndk/28.0.13004108" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.0.13004108'
+          fi
+          bash .github/scripts/android-rhttp.sh
+          df -h .
+      - name: Isolate test install and generate a disposable signing key
+        run: |
+          set -euo pipefail
+          sed -i 's/applicationId = "io.github.kyosee.venera"/applicationId = "io.github.kyosee.venera.test417"/' android/app/build.gradle
+          sed -i 's/android:label="VeneraX"/android:label="VeneraX Test 417"/;s/android:name="\.Icon/android:name="${applicationId}.Icon/g' android/app/src/main/AndroidManifest.xml
+          sed -i "s/kUpdateRepoOwner = 'Kyosee'/kUpdateRepoOwner = 'kanekogaido'/" lib/pages/settings/about.dart
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/417.jks" -storepass android -keypass android -alias test417 -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=VeneraX Test 417'
+          printf 'storeFile=%s\nstorePassword=android\nkeyAlias=test417\nkeyPassword=android\n' "$RUNNER_TEMP/417.jks" > android/key.properties
+      - name: Instrument the test entry point with the upstream control
+        run: |
+          set -euo pipefail
+          source=lib/pages/comic_details_page/comic_page.dart
+          git show 4b554d1153079def9b66862fa2bdbefa381485b9:"$source" > "$RUNNER_TEMP/baseline.dart"
+          sed -n '/^class _ActionButton extends StatelessWidget {$/,/^}$/p' "$RUNNER_TEMP/baseline.dart" | sed 's/_ActionButton/_OriginalActionButton/g' >> "$source"
+          cat tool/compare417.dart.inc >> "$source"
+          flutter build apk --release --no-pub --target="$source"
+          cp build/app/outputs/apk/release/VeneraX-*-x86_64.apk probe.apk
+      - name: Enable hardware acceleration on the disposable runner
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+      - name: Measure button and history positions on Android 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          script: bash tool/check417.sh
+      - name: Save Android screenshots and measured rectangles
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: layout-417
+          path: |
+            progress-*.png
+            measurements.txt
+          retention-days: 7

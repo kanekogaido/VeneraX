@@ -1,0 +1,136 @@
+// This file is appended only in the emulator's disposable checkout.
+// The workflow extracts _OriginalActionButton from the unmodified base.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppTranslation.init();
+  appdata.settings['language'] = 'zh-CN';
+  runApp(const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(body: SafeArea(child: _LayoutProbe())),
+  ));
+}
+
+class _LayoutProbe extends StatefulWidget {
+  const _LayoutProbe();
+  @override
+  State<_LayoutProbe> createState() => _LayoutProbeState();
+}
+
+class _LayoutProbeState extends State<_LayoutProbe> {
+  final measure = GlobalKey();
+  final markers = List.generate(4, (_) => GlobalKey());
+  final values = [9, 10, 99, 100];
+  double? width;
+  int step = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      setState(() => width = measure.currentContext!.size!.width + 0.5);
+    });
+  }
+
+  List<Widget> buttons(bool fixed, int pct) => [
+    _OriginalActionButton(
+      icon: const Icon(Icons.bookmark_border_rounded),
+      text: 'Favorite'.tl,
+      onPressed: () {},
+    ),
+    _OriginalActionButton(
+      icon: const Icon(Icons.schedule_rounded),
+      text: 'Read Later'.tl,
+      onPressed: () {},
+    ),
+    if (fixed)
+      SizedBox(
+        key: markers[2],
+        child: ComicPreTranslationButton(
+          running: true,
+          progress: pct / 100,
+          onPressed: () {},
+          onLongPressed: () {},
+        ),
+      )
+    else
+      SizedBox(
+        key: width == null ? null : markers[0],
+        child: _OriginalActionButton(
+          icon: const Icon(Icons.translate_rounded),
+          isActive: true,
+          text: '${'Translating'.tl} $pct%',
+          onPressed: () {},
+        ),
+      ),
+  ];
+
+  List<Widget> section(bool fixed) => [
+    Text(fixed ? '修复后' : '修复前', style: Theme.of(context).textTheme.titleLarge),
+    const SizedBox(height: 12),
+    DecoratedBox(
+      decoration: BoxDecoration(border: Border.all(color: Colors.black12)),
+      child: SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(spacing: 8, runSpacing: 8, children: buttons(fixed, values[step])),
+            const SizedBox(height: 12),
+            Container(
+              key: markers[fixed ? 3 : 1],
+              color: const Color(0xFFEFF2F5),
+              padding: const EdgeInsets.all(10),
+              width: double.infinity,
+              child: const Text('阅读记录'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (width == null) {
+      final row = buttons(false, 9);
+      return Center(child: Row(
+        key: measure,
+        mainAxisSize: MainAxisSize.min,
+        children: [row[0], const SizedBox(width: 8), row[1], const SizedBox(width: 8), row[2]],
+      ));
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final points = markers.map((key) {
+        final box = key.currentContext!.findRenderObject()! as RenderBox;
+        final origin = box.localToGlobal(Offset.zero);
+        return [origin.dx, origin.dy, box.size.width, box.size.height];
+      }).toList();
+      print('PROBE417 ${values[step]} $width $points');
+    });
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => step = (step + 1) % values.length),
+      child: Center(child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('VeneraX   /   #417     ·     ${values[step]}%',
+              style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 26),
+          SizedBox(height: 215, child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: section(false))),
+          SizedBox(height: 215, child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: section(true))),
+          SizedBox(
+            width: width,
+            height: 52,
+            child: FilledButton(
+              onPressed: () => setState(() => step = (step + 1) % values.length),
+              child: const Text('下一组'),
+            ),
+          ),
+        ],
+      )),
+    );
+  }
+}

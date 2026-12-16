@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      APP_ID: io.github.kyosee.venera.test417
+      APP_ID: io.github.kyosee.venera.test417v2
     steps:
       - uses: actions/checkout@v7
         with:
@@ -74,11 +74,11 @@ jobs:
       - name: Isolate test install and generate a disposable signing key
         run: |
           set -euo pipefail
-          sed -i 's/applicationId = "io.github.kyosee.venera"/applicationId = "io.github.kyosee.venera.test417"/' android/app/build.gradle
-          sed -i 's/android:label="VeneraX"/android:label="VeneraX Test 417"/;s/android:name="\.Icon/android:name="${applicationId}.Icon/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/applicationId = "io.github.kyosee.venera"/applicationId = "io.github.kyosee.venera.test417v2"/' android/app/build.gradle
+          sed -i 's/android:label="VeneraX"/android:label="VeneraX Test 417 v2"/;s/android:name="\.Icon/android:name="${applicationId}.Icon/g' android/app/src/main/AndroidManifest.xml
           sed -i "s/kUpdateRepoOwner = 'Kyosee'/kUpdateRepoOwner = 'kanekogaido'/" lib/pages/settings/about.dart
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/417.jks" -storepass android -keypass android -alias test417 -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=VeneraX Test 417'
-          printf 'storeFile=%s\nstorePassword=android\nkeyAlias=test417\nkeyPassword=android\n' "$RUNNER_TEMP/417.jks" > android/key.properties
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/417.jks" -storepass android -keypass android -alias test417v2 -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=VeneraX Test 417 v2'
+          printf 'storeFile=%s\nstorePassword=android\nkeyAlias=test417v2\nkeyPassword=android\n' "$RUNNER_TEMP/417.jks" > android/key.properties
       - name: Build Android test APKs
         run: flutter build apk --release --no-pub
       - name: Verify signing, app ID, OCR and architectures
@@ -92,21 +92,21 @@ jobs:
             "$tools/apksigner" verify "$apk"
             test "$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")" = "$APP_ID"
             unzip -l "$apk" "lib/$abi/libflutter.so" "lib/$abi/librhttp.so"
-            cp "$apk" "VeneraX-test417-$abi.apk"
+            cp "$apk" "VeneraX-test417v2-$abi.apk"
           done
-          sha256sum VeneraX-test417-*.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum VeneraX-test417v2-*.apk | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload phone APK
         uses: actions/upload-artifact@v7
         with:
-          name: VeneraX-test417-arm64-v8a
-          path: VeneraX-test417-arm64-v8a.apk
+          name: VeneraX-test417v2-arm64-v8a
+          path: VeneraX-test417v2-arm64-v8a.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
           name: emulator-apk
-          path: VeneraX-test417-x86_64.apk
+          path: VeneraX-test417v2-x86_64.apk
           retention-days: 1
           compression-level: 0
 
@@ -131,11 +131,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            adb install VeneraX-test417-x86_64.apk
-            adb shell am start -W -n io.github.kyosee.venera.test417/io.github.kyosee.venera.MainActivity
+            adb install VeneraX-test417v2-x86_64.apk
+            adb shell am start -W -n io.github.kyosee.venera.test417v2/io.github.kyosee.venera.MainActivity
             sleep 10
-            adb shell pidof io.github.kyosee.venera.test417
-            adb shell dumpsys activity activities | grep -F 'io.github.kyosee.venera.test417/' | head
+            adb shell pidof io.github.kyosee.venera.test417v2
+            adb shell dumpsys activity activities | grep -F 'io.github.kyosee.venera.test417v2/' | head
             adb exec-out screencap -p > android-start.png
       - uses: actions/upload-artifact@v7
         if: always()

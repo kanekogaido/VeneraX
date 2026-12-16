@@ -128,8 +128,21 @@ class _LayoutProbeState extends State<_LayoutProbe> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(values[step] < 0 ? 'VeneraX   /   #417     ·     待机' : 'VeneraX   /   #417     ·     ${values[step]}%',
-              style: Theme.of(context).textTheme.headlineSmall),
+          // Chinese and Latin titles have different line metrics. Keep the
+          // test header independent of the action rows under observation.
+          SizedBox(
+            width: width,
+            height: 42,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                values[step] < 0
+                    ? 'VeneraX   /   #417     ·     待机'
+                    : 'VeneraX   /   #417     ·     ${values[step]}%',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+          ),
           const SizedBox(height: 26),
           SizedBox(height: 215, child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: section(false))),
